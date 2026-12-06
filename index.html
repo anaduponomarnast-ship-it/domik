@@ -645,6 +645,8 @@ for(let i=0;i<130;i++)flakes.push({x:Math.random(),y:Math.random(),r:Math.random
 $('go').onclick=()=>{ac();chime();$('intro').classList.add('hide');snowBoost=1.3};
 if(done.size||finalDone){$('introT').textContent='С возвращением 🏡';$('introP').textContent=finalDone?'Домик готов. Можно просто полюбоваться ❤️':'Продолжим готовить домик: сделано '+done.size+' из 5.';$('go').textContent='Зайти'}
 if(finalDone){$('go').insertAdjacentHTML('afterend','<div style="margin-top:14px"><button class="btn" id="showPrize" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none;font-size:17px;padding:12px 22px">Посмотреть купон 🎁</button></div>');$('showPrize').onclick=()=>{$('intro').classList.add('hide');$('prize').classList.remove('hide')}}
+if(done.size||finalDone){$('intro').querySelector('.box').insertAdjacentHTML('beforeend','<div style="margin-top:18px"><button id="restart" style="background:none;border:0;color:#c9c3d9;font-size:16px;text-decoration:underline;padding:10px">↺ Пройти заново</button></div>');
+ $('restart').onclick=()=>{try{localStorage.removeItem('domik');localStorage.removeItem('domikFinal')}catch(e){}location.reload()}}
 refresh();
 </script>
 </body></html>
