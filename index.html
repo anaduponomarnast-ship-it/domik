@@ -445,6 +445,10 @@ const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 let done=new Set();try{(JSON.parse(localStorage.getItem('domik')||'[]')).forEach(k=>KEYS.includes(k)&&done.add(k))}catch(e){}
 let finalDone=false;try{finalDone=localStorage.getItem('domikFinal')==='1'}catch(e){}
 function persist(){try{localStorage.setItem('domik',JSON.stringify([...done]));localStorage.setItem('domikFinal',finalDone?'1':'0')}catch(e){}}
+/* уведомления Насте (через посредника; на её телефоне выключены: открыть ссылку с ?me) */
+let ME=false,DEV='';try{if(/[?&]me\b/.test(location.search))localStorage.setItem('domikMe','1');ME=localStorage.getItem('domikMe')==='1';DEV=localStorage.getItem('domikDev')||Math.random().toString(36).slice(2,8);localStorage.setItem('domikDev',DEV)}catch(e){DEV='nostore'}
+const UA=/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':/Mac/.test(navigator.userAgent)?'Mac':'';
+function ping(ev,k){if(ME||location.protocol==='file:')return;try{fetch('https://domik-ping.montage-bot.workers.dev',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({ev,k:k||'',n:done.size,dev:DEV,ua:UA})}).catch(()=>{})}catch(e){}}
 const UNLOCK={road:()=>scene.classList.add('drove'),gym:()=>scene.classList.add('warm'),grill:()=>scene.classList.add('fed'),fight:()=>{scene.classList.add('tvon');$('psled').setAttribute('fill','#4bb8ff')},arm:()=>scene.classList.add('armon')};
 function refresh(){KEYS.forEach(k=>{$('tb-'+k).classList.toggle('done',done.has(k));document.querySelector(`.item[data-k="${k}"]`).classList.toggle('done',done.has(k));if(done.has(k))UNLOCK[k]()});
  const all=done.size===KEYS.length;$('top').textContent=finalDone?'Домик готов ❤️':all?TXT.allDone:`Подготовь домик · ${done.size} из 5`;
@@ -476,7 +480,7 @@ function openMG(k){if(done.has(k)){showCard(TXT.tasks[k].done);return}hideCard()
  $('mg').classList.remove('hide');$('mgGo').onclick=()=>{ac();tone(660,.1,'triangle',.08);GAMES[k]($('mgBody'))}}
 function closeMG(){if(mgStop){mgStop();mgStop=null}$('mg').classList.add('hide')}
 $('mgX').onclick=closeMG;
-function winMG(){const k=curK;closeMG();done.add(k);persist();chime();vib(50);
+function winMG(){const k=curK;closeMG();done.add(k);persist();ping('task',k);chime();vib(50);
  setTimeout(()=>{refresh();const b=$('tb-'+k);b.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:500});showCard(TXT.tasks[k].done);
   if(done.size===KEYS.length)afterCard=()=>{$('top').animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:600,iterations:2});tone(523,.2,'triangle',.08);tone(784,.3,'triangle',.08,.15)}},450)}
 function doneBtn(root,text){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;gap:14px';w.innerHTML=`<div class="tip" style="font-size:22px">${text}</div><button class="btn">Готово ✓</button>`;w.querySelector('button').onclick=winMG;root.appendChild(w)}
@@ -629,10 +633,10 @@ GAMES.arm=function(root){
 /* ============ final ============ */
 function lightUp(instant){const el=$('i-lights');el.classList.add('lit');const bs=[...el.querySelectorAll('.bulb')],gs=[...el.querySelectorAll('.bg')];
  bs.forEach((b,i)=>{const f=()=>{b.setAttribute('fill',b.dataset.c);gs[i].setAttribute('opacity',1);if(!instant)tone(600+i*30,.07,'sine',.05)};instant?f():setTimeout(f,i*90)});scene.classList.add('final')}
-function startFinal(){if(finalDone)return;finalDone=true;persist();$('tasks').classList.remove('ready');$('top').textContent='Домик готов ❤️';lightUp(false);snowBoost=2.2;
+function startFinal(){if(finalDone)return;finalDone=true;persist();ping('lights');$('tasks').classList.remove('ready');$('top').textContent='Домик готов ❤️';lightUp(false);snowBoost=2.2;
  setTimeout(()=>{melody();vib([80,60,80,60,160]);$('letter').classList.remove('hide')},2600)}
 $('finalBtn').onclick=()=>{ac();startFinal()};
-$('toPrize').onclick=()=>{chime();$('letter').classList.add('hide');$('prize').classList.remove('hide')};
+$('toPrize').onclick=()=>{chime();ping('prize');$('letter').classList.add('hide');$('prize').classList.remove('hide')};
 $('back').onclick=()=>{$('prize').classList.add('hide')};
 
 /* snow */
@@ -646,7 +650,7 @@ $('go').onclick=()=>{ac();chime();$('intro').classList.add('hide');snowBoost=1.3
 if(done.size||finalDone){$('introT').textContent='С возвращением 🏡';$('introP').textContent=finalDone?'Домик готов. Можно просто полюбоваться ❤️':'Продолжим готовить домик: сделано '+done.size+' из 5.';$('go').textContent='Зайти'}
 if(finalDone){$('go').insertAdjacentHTML('afterend','<div style="margin-top:14px"><button class="btn" id="showPrize" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none;font-size:17px;padding:12px 22px">Посмотреть купон 🎁</button></div>');$('showPrize').onclick=()=>{$('intro').classList.add('hide');$('prize').classList.remove('hide')}}
 if(done.size||finalDone){$('intro').querySelector('.box').insertAdjacentHTML('beforeend','<div style="margin-top:18px"><button id="restart" style="background:none;border:0;color:#c9c3d9;font-size:16px;text-decoration:underline;padding:10px">↺ Пройти заново</button></div>');
- $('restart').onclick=()=>{try{localStorage.removeItem('domik');localStorage.removeItem('domikFinal')}catch(e){}location.reload()}}
-refresh();
+ $('restart').onclick=()=>{ping('restart');try{localStorage.removeItem('domik');localStorage.removeItem('domikFinal')}catch(e){}setTimeout(()=>location.reload(),300)}}
+refresh();ping('open');
 </script>
 </body></html>
